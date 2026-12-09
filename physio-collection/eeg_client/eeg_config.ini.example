@@ -1,0 +1,25 @@
+[device]
+dll_path = ./thinkgear64.dll
+port = COM7
+baud_rate = 115200
+; 填头环的 MAC，去掉冒号和连字符
+bt_mac =
+enable_spp_auto = true
+; 同机的手环等串口可填在这里，多个用逗号分隔
+exclude_ports =
+spp_boot_delay = 2
+spp_scan_timeout = 10
+spp_max_retries = 3
+spp_retry_interval = 2
+spp_scan_first = false
+spp_scan_wait = 3
+at_connect_command = AT+SCAN={mac}
+at_spp_command = AT+SPP=1
+spp_ok_timeout = 2
+detect_binary_data = true
+
+[tcp]
+; 分机运行时，换成监控机的局域网 IPv4
+monitor_ip = 127.0.0.1
+monitor_port = 8889
+seat_number = 1

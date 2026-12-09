@@ -1,0 +1,268 @@
+/* ==================== 全局样式 ==================== */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    height: 100%;
+    font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+    font-size: 14px;
+    background: #f5f5f5;
+    color: #333;
+    overflow: hidden;
+}
+
+button {
+    cursor: pointer;
+    padding: 6px 14px;
+    font-size: 14px;
+    border: 1px solid #888;
+    background: #fafafa;
+    border-radius: 4px;
+}
+
+button:hover:not(:disabled) {
+    background: #e0e0e0;
+}
+
+button:disabled {
+    color: #aaa;
+    cursor: not-allowed;
+    background: #eee;
+}
+
+/* ==================== 主布局 ==================== */
+#app {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 10px;
+    height: calc(100vh - 32px);
+    padding: 10px;
+}
+
+#seat-section,
+#right-panel,
+#status-bar {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 10px;
+}
+
+#seat-section {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+}
+
+/* ==================== 标题 ==================== */
+.section-title {
+    font-weight: bold;
+    font-size: 15px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #eee;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.sub-title {
+    font-weight: bold;
+    margin: 8px 0 4px;
+    font-size: 13px;
+    color: #555;
+}
+
+/* ==================== 分页 ==================== */
+#pagination-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0 8px;
+}
+
+#pagination-bar #page-info {
+    margin-right: 8px;
+    color: #555;
+}
+
+/* ==================== 座位网格 ==================== */
+#seat-grid {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 6), 1fr);
+    gap: 8px;
+    align-content: start;
+    padding: 4px;
+}
+
+.seat-cell {
+    border: 1px solid #999;
+    border-radius: 4px;
+    background: #E0E0E0; /* 默认灰：未连接 */
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s;
+    user-select: none;
+}
+
+.seat-cell:hover {
+    filter: brightness(0.95);
+}
+
+.seat-cell .seat-name {
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.seat-cell .seat-status {
+    font-size: 12px;
+    color: #333;
+}
+
+/* 状态颜色（与原 tkinter 严格对齐） */
+.seat-cell.connected {
+    background: #00CC00; /* 绿：已连接无报警 */
+}
+
+.seat-cell.alert {
+    background: #FF0000; /* 红：已连接有报警 */
+    color: #fff;
+}
+
+.seat-cell.alert .seat-status {
+    color: #fff;
+}
+
+/* ==================== 控制面板 ==================== */
+#status-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+#status-label.running {
+    color: green;
+    font-weight: bold;
+}
+
+#status-label.stopped {
+    color: red;
+    font-weight: bold;
+}
+
+#button-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+#seat-info {
+    flex: 1;
+    overflow: auto;
+    background: #fafafa;
+    border: 1px solid #ddd;
+    padding: 6px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 200px;
+}
+
+/* ==================== 日志面板 ==================== */
+#log-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.log-tools {
+    font-weight: normal;
+    display: flex;
+    gap: 4px;
+}
+
+.log-tools button {
+    padding: 2px 8px;
+    font-size: 12px;
+}
+
+#log-box {
+    flex: 1;
+    overflow-y: auto;
+    background: #1e1e1e;
+    color: #dcdcdc;
+    padding: 6px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    border: 1px solid #333;
+}
+
+.log-line {
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.log-line.level-ERROR {
+    color: #ff6666;
+}
+
+.log-line.level-WARNING {
+    color: #ffaa33;
+}
+
+.log-line.level-ALERT {
+    color: #ff33cc;
+    font-weight: bold;
+}
+
+.log-line.level-DEBUG {
+    color: #888;
+}
+
+/* ==================== 状态栏 ==================== */
+#status-bar {
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 13px;
+    background: #333;
+    color: #fff;
+    border-radius: 0;
+}
+
+#time-label {
+    font-family: Consolas, "Courier New", monospace;
+}
+
+.banner {
+    background: #ffaa33;
+    color: #000;
+    padding: 2px 10px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.banner.hidden {
+    display: none;
+}

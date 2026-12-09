@@ -1,0 +1,10 @@
+[Settings]
+; 分机运行时，换成监控机的局域网 IPv4
+monitor_ip = 127.0.0.1
+monitor_port = 8888
+student_seat_number = 1
+student_id = P001
+serial_port = COM3
+baudrate = 115200
+save_path = data
+alert_time = 60

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>脑电数据监控系统</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Socket.IO 客户端：默认从本地加载，离线环境无需外网 -->
+    <script src="/static/socket.io.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- 左侧：座位监控 -->
+        <section id="seat-section">
+            <div class="section-title">座位监控</div>
+            <div id="pagination-bar">
+                <span id="page-info">页面: 1/1</span>
+                <button id="prev-page-btn" type="button">上一页</button>
+                <button id="next-page-btn" type="button">下一页</button>
+            </div>
+            <div id="seat-grid"></div>
+        </section>
+
+        <!-- 右侧：控制面板 + 日志 -->
+        <aside id="right-panel">
+            <section id="control-panel">
+                <div class="section-title">控制面板</div>
+                <div id="status-row">
+                    <span id="status-label">服务器状态: 未知</span>
+                    <span id="connection-label">连接: 0/0</span>
+                </div>
+                <div id="button-row">
+                    <button id="start-btn" type="button">启动服务器</button>
+                    <button id="stop-btn" type="button">停止服务器</button>
+                </div>
+                <div class="sub-title">选中座位信息</div>
+                <pre id="seat-info">点击下方任意座位按钮查看详情</pre>
+            </section>
+
+            <section id="log-panel">
+                <div class="section-title">
+                    系统日志
+                    <span class="log-tools">
+                        <button id="clear-log-btn" type="button">清空</button>
+                        <button id="save-log-btn" type="button">保存</button>
+                    </span>
+                </div>
+                <div id="log-box"></div>
+            </section>
+        </aside>
+    </div>
+
+    <!-- 底部状态栏 -->
+    <footer id="status-bar">
+        <span id="time-label">--</span>
+        <span id="conn-banner" class="banner hidden">连接已断开，正在重连...</span>
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

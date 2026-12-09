@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>手环数据监控系统</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    background: #f0f2f5;
+    height: 100vh;
+    display: flex;
+    padding: 16px;
+    gap: 16px;
+    overflow: hidden;
+  }
+  /* ============ 左侧：座位监控 ============ */
+  .seat-panel {
+    flex: 1;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+    padding: 14px 18px;
+    border-bottom: 1px solid #eee;
+  }
+  .pagination {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    font-size: 13px;
+    color: #666;
+  }
+  .pagination button {
+    padding: 4px 14px;
+    border: 1px solid #d9d9d9;
+    background: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .pagination button:hover:not(:disabled) {
+    border-color: #1a73e8;
+    color: #1a73e8;
+  }
+  .pagination button:disabled {
+    color: #bbb;
+    cursor: not-allowed;
+  }
+  .seat-grid {
+    flex: 1;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    overflow: auto;
+    align-content: start;
+  }
+  .seat-card {
+    position: relative;
+    background: #e8e8e8;
+    border-radius: 6px;
+    padding: 18px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 2px solid transparent;
+    user-select: none;
+  }
+  .seat-card:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+  .seat-card.selected { border-color: #1a73e8; }
+  .seat-card.connected { background: #e6f4ea; }
+  .seat-card.connected .seat-status { color: #34a853; }
+  .seat-card.alert { background: #fce8e6; }
+  .seat-card.alert .seat-status { color: #ea4335; font-weight: bold; }
+  /* 每个座位卡片右上角的单独刷新按钮 */
+  .seat-refresh {
+    position: absolute;
+    top: 3px;
+    right: 5px;
+    border: none;
+    background: transparent;
+    color: #999;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  .seat-refresh:hover { background: rgba(0,0,0,0.1); color: #1a73e8; }
+  .seat-refresh.spinning { animation: spin 0.8s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .seat-card .seat-num {
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 6px;
+  }
+  .seat-card .seat-status {
+    font-size: 12px;
+    color: #888;
+  }
+  .seat-card .seat-id {
+    font-size: 11px;
+    color: #aaa;
+    margin-top: 4px;
+  }
+  .seat-card .seat-remark {
+    font-size: 11px;
+    margin-top: 3px;
+  }
+  .seat-card .seat-remark.remark-disconnected {
+    color: #ea4335;
+    font-weight: bold;
+  }
+  .seat-card .seat-remark.remark-connected {
+    color: #34a853;
+  }
+
+  /* ============ 右侧：控制面板 ============ */
+  .control-panel {
+    width: 340px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .control-section {
+    border-bottom: 1px solid #eee;
+    padding: 14px 18px;
+  }
+  .control-section:last-child { border-bottom: none; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .control-label {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 8px;
+  }
+  .server-status-line {
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .server-status-line .status-running { color: #34a853; font-weight: bold; }
+  .server-status-line .status-stopped { color: #ea4335; font-weight: bold; }
+  .server-status-line .conn-count { color: #666; margin-left: 10px; }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .btn {
+    flex: 1;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.2s;
+  }
+  .btn-start { background: #4CAF50; color: #fff; }
+  .btn-start:hover:not(:disabled) { background: #45a049; }
+  .btn-stop { background: #f44336; color: #fff; }
+  .btn-stop:hover:not(:disabled) { background: #d32f2f; }
+  .btn:disabled { background: #ddd; cursor: not-allowed; }
+
+  /* 选中座位信息 */
+  .seat-info-content {
+    background: #f8f9fa;
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #555;
+    min-height: 60px;
+    max-height: 300px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    line-height: 1.8;
+    font-family: Consolas, monospace;
+  }
+
+  /* 系统日志 */
+  .log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .log-actions button {
+    padding: 3px 10px;
+    border: 1px solid #d9d9d9;
+    background: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    margin-left: 5px;
+  }
+  .log-actions button:hover { border-color: #1a73e8; color: #1a73e8; }
+  .log-content {
+    flex: 1;
+    background: #1e1e1e;
+    color: #d4d4d4;
+    border-radius: 4px;
+    padding: 10px;
+    font-size: 12px;
+    font-family: Consolas, "Courier New", monospace;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+  .log-content .log-info { color: #d4d4d4; }
+  .log-content .log-warn { color: #ffcc00; }
+  .log-content .log-error { color: #ff6b6b; }
+  .log-content .log-success { color: #4ec9b0; }
+</style>
+</head>
+<body>
+
+<!-- 左侧：座位监控 -->
+<div class="seat-panel">
+  <div class="panel-title">座位监控</div>
+  <div class="pagination">
+    页面: <span id="page-info">1/1</span>
+    <button id="btn-prev" disabled>上一页</button>
+    <button id="btn-next" disabled>下一页</button>
+  </div>
+  <div class="seat-grid" id="seat-grid"></div>
+</div>
+
+<!-- 右侧：控制面板 -->
+<div class="control-panel">
+  <div class="panel-title">控制面板</div>
+
+  <div class="control-section">
+    <div class="server-status-line">
+      服务器状态: <span id="server-status" class="status-stopped">未运行</span>
+      <span class="conn-count" id="conn-count">连接: 0/0</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-start" id="btn-start" onclick="toggleServer()">启动服务器</button>
+      <button class="btn btn-stop" id="btn-stop" onclick="toggleServer()" disabled>停止服务器</button>
+    </div>
+  </div>
+
+  <div class="control-section">
+    <div class="control-label">选中座位信息</div>
+    <div class="seat-info-content" id="seat-info">点击座位查看信息</div>
+  </div>
+
+  <div class="control-section">
+    <div class="log-header">
+      <span class="control-label">系统日志</span>
+      <span class="log-actions">
+        <button onclick="clearLog()">清空</button>
+        <button onclick="saveLog()">保存</button>
+      </span>
+    </div>
+    <div class="log-content" id="log-content"></div>
+  </div>
+</div>
+
+<script>
+const seatsPerPage = 35;
+let totalSeats = 40;
+let currentPage = 1;
+let seatsData = {};
+let selectedSeat = null;
+let selectedSeatData = [];   // 选中座位的生理数据明细
+let lastInfoText = '';       // 记录上次信息面板文本，内容不变时不重写（避免重置滚动位置）
+let logBuffer = [];
+const MAX_LOG = 500;
+
+// ============ 日志管理 ============
+function addLog(msg) {
+  const now = new Date();
+  const ts = now.toTimeString().slice(0,8);
+  let cls = 'log-info';
+  if (msg.includes('[ERROR]')) cls = 'log-error';
+  else if (msg.includes('[WARNING]') || msg.includes('[WARN]')) cls = 'log-warn';
+  else if (msg.includes('[SUCCESS]')) cls = 'log-success';
+  const line = `[${ts}] ${msg}`;
+  logBuffer.push({ line, cls });
+  if (logBuffer.length > MAX_LOG) logBuffer.shift();
+  renderLog();
+}
+function renderLog() {
+  const el = document.getElementById('log-content');
+  el.innerHTML = logBuffer.map(l => `<div class="${l.cls}">${escapeHtml(l.line)}</div>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+function clearLog() { logBuffer = []; renderLog(); }
+function saveLog() {
+  const text = logBuffer.map(l => l.line).join('\n');
+  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `monitor_log_${Date.now()}.txt`;
+  a.click();
+}
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ============ 渲染座位网格 ============
+function renderSeats() {
+  const grid = document.getElementById('seat-grid');
+  const start = (currentPage - 1) * seatsPerPage;
+  const end = Math.min(start + seatsPerPage, totalSeats);
+  const pageSeats = end - start;
+  const pages = Math.max(1, Math.ceil(totalSeats / seatsPerPage));
+
+  document.getElementById('page-info').textContent = `${currentPage}/${pages}`;
+  document.getElementById('btn-prev').disabled = currentPage <= 1;
+  document.getElementById('btn-next').disabled = currentPage >= pages;
+
+  let html = '';
+  for (let i = start + 1; i <= end; i++) {
+    const seat = String(i);
+    const info = seatsData[seat] || {};
+    const connected = info.connected || false;
+    const status = info.status || 'disconnected';
+    const studentId = info.student_id || '';
+    let cls = 'seat-card';
+    if (status === 'connected') cls += ' connected';
+    else if (status === 'alert') cls += ' alert';
+    if (selectedSeat === seat) cls += ' selected';
+
+    const statusText = status === 'connected' ? '已连接' :
+                       status === 'alert' ? '异常' : '未连接';
+    const remark = info.device_remark;
+    const remarkHtml = remark
+      ? `<div class="seat-remark ${remark.text === '设备断开' ? 'remark-disconnected' : 'remark-connected'}">${remark.text}${remark.time ? ' ' + remark.time.slice(11) : ''}</div>`
+      : '';
+    html += `
+      <div class="${cls}" onclick="selectSeat('${seat}')">
+        <button class="seat-refresh" id="refresh-${seat}" title="刷新座位${seat}" onclick="event.stopPropagation(); refreshSeat('${seat}')">↻</button>
+        <div class="seat-num">座位${i}</div>
+        <div class="seat-status">${statusText}</div>
+        ${remarkHtml}
+        ${studentId ? `<div class="seat-id">${studentId}</div>` : ''}
+      </div>`;
+  }
+  grid.innerHTML = html;
+
+  // 更新选中座位信息面板
+  updateSeatInfoPanel();
+}
+function selectSeat(seat) {
+  selectedSeat = seat;
+  selectedSeatData = [];  // 先清空明细，等异步加载后显示
+  lastInfoText = '';
+  renderSeats();
+  refreshSelectedData();
+}
+
+// ============ 选中座位信息面板 ============
+// 按优先级排序数据字段，便于阅读
+const DATA_KEY_ORDER = ['receive_time', 'timestamp', 'heart_rate', 'hr', 'spo2', 'SpO2', 'temperature', 'temp', 'steps', 'battery'];
+function formatDataItem(item, idx) {
+  const keys = Object.keys(item).sort((a, b) => {
+    const ia = DATA_KEY_ORDER.indexOf(a), ib = DATA_KEY_ORDER.indexOf(b);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+  });
+  const pairs = keys.map(k => `${k}: ${item[k]}`).join(', ');
+  return `[${idx}] ${pairs}`;
+}
+function updateSeatInfoPanel() {
+  const el = document.getElementById('seat-info');
+  if (!selectedSeat) {
+    if (lastInfoText !== '') { lastInfoText = ''; el.textContent = '点击座位查看信息'; }
+    return;
+  }
+  const info = seatsData[selectedSeat] || {};
+  const remark = info.device_remark;
+  const lines = [
+    `=== 座位${selectedSeat} 信息 ===`,
+    `连接状态: ${info.connected ? '已连接' : '未连接'}`,
+    `当前状态: ${info.status || 'disconnected'}`,
+    `设备备注: ${remark ? remark.text + ' (' + remark.time + ')' : '-'}`,
+    `学号: ${info.student_id || '-'}`,
+    `IP: ${info.ip || '-'}`,
+    `数据条数: ${info.data_count ?? (info.count ?? 0)}`,
+    `数据为：`
+  ];
+  if (!selectedSeatData || selectedSeatData.length === 0) {
+    lines.push('  （暂无数据）');
+  } else {
+    selectedSeatData.forEach((item, i) => lines.push('  ' + formatDataItem(item, i + 1)));
+  }
+  const text = lines.join('\n');
+  // 内容不变时不重写，避免定时刷新重置用户滚动位置
+  if (text !== lastInfoText) {
+    lastInfoText = text;
+    el.textContent = text;
+  }
+}
+// 拉取选中座位的生理数据明细
+async function refreshSelectedData() {
+  if (!selectedSeat) return;
+  try {
+    const r = await fetch(`/api/physiological/${selectedSeat}`);
+    if (r.ok) {
+      const d = await r.json();
+      selectedSeatData = d.data || [];
+    } else {
+      selectedSeatData = [];
+    }
+  } catch(e) { selectedSeatData = []; }
+  updateSeatInfoPanel();
+}
+// 单个座位的刷新按钮：刷新该座位状态并显示其详细信息
+async function refreshSeat(seat) {
+  const btn = document.getElementById(`refresh-${seat}`);
+  if (btn) btn.classList.add('spinning');
+  try {
+    const [seatRes, dataRes] = await Promise.all([
+      fetch('/api/seats'),
+      fetch(`/api/physiological/${seat}`)
+    ]);
+    if (seatRes.ok) {
+      const sd = await seatRes.json();
+      seatsData = sd.seats || {};
+      document.getElementById('conn-count').textContent = `连接: ${sd.connected_seats}/${sd.total_seats}`;
+    }
+    if (dataRes.ok) {
+      const dd = await dataRes.json();
+      selectedSeatData = dd.data || [];
+    } else {
+      selectedSeatData = [];
+    }
+    selectedSeat = seat;  // 刷新后选中该座位，展示其详细信息
+    lastInfoText = '';
+  } catch(e) { /* 忽略 */ }
+  if (btn) btn.classList.remove('spinning');
+  renderSeats();
+}
+
+// ============ 服务器状态 ============
+let serverRunning = false;
+async function refreshStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    serverRunning = d.tcp_running || false;
+    const statusEl = document.getElementById('server-status');
+    if (serverRunning) {
+      statusEl.textContent = '运行中';
+      statusEl.className = 'status-running';
+    } else {
+      statusEl.textContent = '未运行';
+      statusEl.className = 'status-stopped';
+    }
+    // 同步启动/停止按钮状态：运行中只能点停止，未运行只能点启动
+    const startBtn = document.getElementById('btn-start');
+    const stopBtn = document.getElementById('btn-stop');
+    startBtn.disabled = serverRunning;
+    stopBtn.disabled = !serverRunning;
+  } catch(e) { /* 忽略 */ }
+}
+async function refreshSeats() {
+  try {
+    const r = await fetch('/api/seats');
+    const d = await r.json();
+    seatsData = d.seats || {};
+    document.getElementById('conn-count').textContent = `连接: ${d.connected_seats}/${d.total_seats}`;
+    renderSeats();
+  } catch(e) { /* 忽略 */ }
+}
+async function toggleServer() {
+  if (serverRunning) {
+    if (!confirm('确定停止监控端？')) return;
+    try { await fetch('/api/server/stop', {method:'POST'}); } catch(e) {}
+  } else {
+    try { await fetch('/api/server/start', {method:'POST'}); } catch(e) {}
+  }
+  setTimeout(refreshStatus, 500);
+}
+
+// 翻页
+document.getElementById('btn-prev').onclick = () => { if (currentPage > 1) { currentPage--; renderSeats(); } };
+document.getElementById('btn-next').onclick = () => {
+  const pages = Math.ceil(totalSeats / seatsPerPage);
+  if (currentPage < pages) { currentPage++; renderSeats(); }
+};
+
+// ============ 初始化 & 定时刷新 ============
+function init() {
+  refreshStatus();
+  refreshSeats();
+  addLog('网页监控端已加载');
+}
+setInterval(() => { refreshStatus(); refreshSeats(); refreshSelectedData(); }, 1500);  // 每1.5秒刷新
+init();
+</script>
+</body>
+</html>
